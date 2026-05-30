@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSU Pick — 숭실대 그룹 식당 추천</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --surface2: #f1efe8;
+      --border: rgba(0,0,0,0.12);
+      --border-em: rgba(0,0,0,0.25);
+      --text: #1a1a18;
+      --text2: #5f5e5a;
+      --text3: #888780;
+      --green: #1D9E75;
+      --green-dark: #0F6E56;
+      --green-light: #E1F5EE;
+      --green-deep: #04342C;
+      --red-light: #FCEBEB;
+      --red: #A32D2D;
+      --red-mid: #F09595;
+      --r-md: 8px;
+      --r-lg: 12px;
+      --r-xl: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --surface: #2c2c2a;
+        --surface2: #242422;
+        --border: rgba(255,255,255,0.12);
+        --border-em: rgba(255,255,255,0.25);
+        --text: #f1efe8;
+        --text2: #b4b2a9;
+        --text3: #888780;
+        --green-light: #085041;
+        --red-light: #4A1B0C;
+        --red: #F09595;
+      }
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .logo {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -1px;
+    }
+    .logo span { color: var(--green); }
+    .subtitle {
+      font-size: 14px;
+      color: var(--text2);
+      margin-top: 4px;
+    }
+
+    /* Step bar */
+    .step-bar {
+      display: flex;
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      border: 0.5px solid var(--border);
+      margin-bottom: 2rem;
+    }
+    .step {
+      flex: 1;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text3);
+      background: var(--surface2);
+      border-right: 0.5px solid var(--border);
+      cursor: default;
+      transition: background 0.2s, color 0.2s;
+    }
+    .step:last-child { border-right: none; }
+    .step.active { background: var(--green); color: var(--green-deep); font-weight: 600; }
+    .step.done { background: var(--green-light); color: var(--green-dark); }
+
+    /* Screens */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Typography helpers */
+    .section-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .section-hint { font-size: 13px; color: var(--text2); margin-bottom: 1rem; }
+
+    /* Divider */
+    .divider { height: 0.5px; background: var(--border); margin: 1.5rem 0; }
+
+    /* Member rows */
+    .member-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .member-row:last-child { border-bottom: none; }
+    .member-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .member-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 48px;
+      padding-top: 6px;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+
+    /* Taste tags */
+    .taste-tag {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 0.5px solid var(--border-em);
+      background: var(--surface);
+      color: var(--text2);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .taste-tag:hover { background: var(--surface2); }
+    .taste-tag.selected {
+      background: var(--red-light);
+      color: var(--red);
+      border-color: var(--red-mid);
+    }
+    .taste-tag.selected::before { content: '✕ '; font-size: 10px; }
+
+    /* Add member row */
+    .add-row { display: flex; gap: 8px; margin-top: 12px; }
+    .add-row input {
+      flex: 1;
+      border: 0.5px solid var(--border-em);
+      border-radius: var(--r-md);
+      padding: 9px 14px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+    }
+    .add-row input:focus { border-color: var(--green); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-radius: var(--r-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 0.5px solid var(--border-em);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--green);
+      color: var(--green-deep);
+      border-color: var(--green-dark);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--green-dark); color: var(--green-light); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    .nav-row { display: flex; gap: 8px; margin-top: 1.5rem; }
+    .nav-row .btn { flex: 1; justify-content: center; }
+
+    /* Conditions grid */
+    .conditions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 1.5rem;
+    }
+    .cond-card {
+      padding: 12px;
+      border-radius: var(--r-md);
+      border: 0.5px solid var(--border);
+      background: var(--surface);
+    }
+    .cond-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+    .cond-value { font-size: 13px; font-weight: 600; color: var(--text); }
+    .cond-value.red { color: var(--red); }
+
+    /* Summary box */
+    .summary-box {
+      background: var(--surface2);
+      border-radius: var(--r-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 0.5px solid var(--border);
+      gap: 12px;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-label { color: var(--text2); flex-shrink: 0; }
+    .summary-val { font-weight: 600; color: var(--text); text-align: right; }
+    .summary-val.green { color: var(--green-dark); }
+    .summary-val.red { color: var(--red); }
+
+    /* Extra tags */
+    .extra-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+    .extra-tag {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 0.5px solid var(--border-em);
+      background: var(--surface);
+      color: var(--text2);
+      transition: all 0.15s;
+      user-select: none;
+      font-family: inherit;
+    }
+    .extra-tag:hover { background: var(--surface2); }
+    .extra-tag.selected {
+      background: var(--green-light);
+      color: var(--green-dark);
+      border-color: var(--green);
+      font-weight: 600;
+    }
+    .extra-tag.selected::before { content: '✓ '; font-size: 11px; }
+
+    /* Restaurant grid */
+    #restaurant-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    /* Restaurant cards */
+    .restaurant-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 0.9rem 1rem;
+      transition: border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .restaurant-card.top { border: 2px solid var(--green); }
+    .rest-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .rest-name { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .rest-category { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .rest-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: var(--r-md);
+      background: var(--green-light);
+      color: var(--green-dark);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rest-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--text2);
+      margin-bottom: 8px;
+    }
+    .rest-meta span { display: flex; align-items: center; gap: 3px; }
+    .rest-match { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+    .match-bar-bg {
+      flex: 1;
+      height: 5px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .match-bar {
+      height: 100%;
+      background: var(--green);
+      border-radius: 3px;
+      transition: width 0.7s ease;
+    }
+    .match-pct {
+      font-size: 12px;
+      color: var(--green-dark);
+      font-weight: 600;
+      min-width: 30px;
+      text-align: right;
+    }
+
+    /* Saved friends */
+    .saved-friend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .saved-friend-row:last-child { border-bottom: none; }
+    .saved-avoids { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+    .saved-avoid {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--red-light);
+      color: var(--red);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text2);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; color: var(--text3); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 20px;
+      border-radius: var(--r-lg);
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      white-space: nowrap;
+      z-index: 9999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Home screen */
+    .logo { cursor: pointer; transition: opacity 0.15s; }
+    .logo:hover { opacity: 0.75; }
+    .home-screen { display: none; text-align: center; padding: 3rem 1rem 2rem; }
+    .home-screen.active { display: block; }
+    .home-tagline { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; letter-spacing: -0.3px; }
+    .home-desc { font-size: 14px; color: var(--text2); line-height: 1.8; margin-bottom: 2.5rem; }
+    .home-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 2.5rem; text-align: left; }
+    .home-feature { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 1rem; }
+    .home-feature-icon { font-size: 24px; color: var(--green); margin-bottom: 8px; }
+    .home-feature-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .home-feature-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+    /* Save modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--r-xl);
+      padding: 1.5rem;
+      width: min(420px, 92vw);
+      border: 0.5px solid var(--border-em);
+    }
+    .modal-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .modal-hint { font-size: 13px; color: var(--text2); margin-bottom: 1.25rem; }
+    .modal-member-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      border: 0.5px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .modal-member-row:hover { background: var(--surface2); }
+    .modal-member-row.selected { border-color: var(--green); background: var(--green-light); }
+    .modal-member-row.already { opacity: 0.45; cursor: not-allowed; }
+    .modal-check {
+      width: 18px; height: 18px; border-radius: 4px;
+      border: 1.5px solid var(--border-em);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 12px; color: var(--green-dark);
+      background: var(--surface);
+    }
+    .modal-member-row.selected .modal-check { background: var(--green); border-color: var(--green-dark); color: #fff; }
+    .modal-member-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .modal-member-avoids { font-size: 12px; color: var(--text2); }
+    .modal-member-already { font-size: 11px; color: var(--text3); margin-left: auto; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 1.25rem; }
+    .modal-actions .btn { flex: 1; justify-content: center; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="logo" onclick="goHome()">SSU <span>Pick</span></div>
+    <div class="subtitle">숭실대 그룹 메뉴 결정, 더 빠르고 덜 피곤하게</div>
+  </div>
+
+  <!-- Home screen -->
+  <div class="home-screen active" id="screen0">
+    <div class="home-tagline">친구들과 메뉴 고민, 이제 그만</div>
+    <div class="home-desc">각자의 입맛 차이를 반영해<br>숭실대 주변 식당을 빠르게 추천해드려요</div>
+    <div class="home-features">
+      <div class="home-feature">
+        <div class="home-feature-icon"><i class="ti ti-users"></i></div>
+        <div class="home-feature-title">그룹 취향 조율</div>
+        <div class="home-feature-desc">멤버별 못 먹는 음식을 입력하면 공통 조건을 자동으로 계산해요</div>
+      </div>
+      <div class="home-feature">
+        <div class="home-feature-icon"><i class="ti ti-map-pin"></i></div>
+        <div class="home-feature-title">숭실대 맞춤 추천</div>
+        <div class="home-feature-desc">숭실대 근처 식당을 조건에 맞게 필터링해 추천해드려요</div>
+      </div>
+      <div class="home-feature">
+        <div class="home-feature-icon"><i class="ti ti-bookmark"></i></div>
+        <div class="home-feature-title">친구 취향 저장</div>
+        <div class="home-feature-desc">자주 같이 먹는 친구 취향을 저장해 다음엔 바로 불러와요</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;" onclick="startApp()">
+      <i class="ti ti-arrow-right"></i> 시작하기
+    </button>
+  </div>
+
+  <div id="step-and-screens" style="display:none;">
+  <div class="step-bar">
+    <div class="step active" id="s1">① 멤버 구성</div>
+    <div class="step" id="s2">② 취향 분석</div>
+    <div class="step" id="s3">③ 식당 추천</div>
+  </div>
+
+  <!-- Screen 1: 멤버 구성 -->
+  <div class="screen active" id="screen1">
+    <div class="section-title">오늘 함께 먹을 멤버를 추가하세요</div>
+    <div class="section-hint">각 멤버의 못 먹는 음식이나 싫어하는 것을 선택해 주세요 (최대 8명)</div>
+
+    <div id="members-list"></div>
+
+    <div class="add-row">
+      <input type="text" id="new-member-input" placeholder="이름 입력 (예: 김민준)" maxlength="6" />
+      <button class="btn btn-sm" onclick="addMember()">
+        <i class="ti ti-user-plus"></i> 추가
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-title">저장된 친구 불러오기</div>
+    <div class="section-hint">자주 같이 먹는 친구의 취향을 한 번에 불러올 수 있어요</div>
+    <div class="add-row" style="margin-bottom:10px;">
+      <input type="text" id="friend-search-input" placeholder="이름으로 검색..." oninput="renderSavedFriends()" />
+    </div>
+    <div id="saved-friends-list"></div>
+
+    <div class="nav-row">
+      <button class="btn btn-primary" onclick="goStep(2)">
+        취향 분석하기 <i class="ti ti-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Screen 2: 취향 분석 -->
+  <div class="screen" id="screen2">
+    <div class="section-title">그룹 공통 제외 조건</div>
+    <div class="section-hint">멤버들의 비선호를 종합해 공통 제외 조건을 계산했어요</div>
+    <div class="conditions-grid" id="conditions-grid"></div>
+
+    <div class="summary-box" id="summary-box"></div>
+
+    <div class="section-title" style="margin-bottom:4px;">추가 조건 선택</div>
+    <div class="section-hint">오늘 특별히 원하는 조건이 있으면 선택하세요 (선택사항)</div>
+    <div class="extra-tags">
+      <button class="extra-tag" onclick="toggleExtra(this,'혼밥 가능')">혼밥 가능</button>
+      <button class="extra-tag" onclick="toggleExtra(this,'가성비')">가성비</button>
+      <button class="extra-tag" onclick="toggleExtra(this,'분위기 좋음')">분위기 좋음</button>
+      <button class="extra-tag" onclick="toggleExtra(this,'빠른 식사')">빠른 식사</button>
+      <button class="extra-tag" onclick="toggleExtra(this,'단백질 위주')">단백질 위주</button>
+      <button class="extra-tag" onclick="toggleExtra(this,'채식 가능')">채식 가능</button>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn" onclick="goStep(1)"><i class="ti ti-arrow-left"></i> 이전</button>
+      <button class="btn btn-primary" onclick="goStep(3)">
+        식당 추천 보기 <i class="ti ti-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Screen 3: 식당 추천 -->
+  <div class="screen" id="screen3">
+    <div class="section-title">추천 식당</div>
+    <div class="section-hint" id="rec-hint">그룹 조건에 맞는 숭실대 근처 식당이에요</div>
+
+    <div id="restaurant-list"></div>
+
+    <div class="nav-row">
+      <button class="btn" onclick="goStep(2)"><i class="ti ti-arrow-left"></i> 조건 수정</button>
+      <button class="btn" onclick="saveGroup()"><i class="ti ti-bookmark"></i> 친구 저장</button>
+      <button class="btn" onclick="goHome()" title="홈으로"><i class="ti ti-home"></i></button>
+    </div>
+  </div>
+  </div><!-- /step-and-screens -->
+</div>
+
+<!-- Save modal -->
+<div class="modal-backdrop" id="save-modal" onclick="handleModalBackdrop(event)">
+  <div class="modal">
+    <div class="modal-title">저장할 멤버 선택</div>
+    <div class="modal-hint">취향을 저장할 멤버를 골라주세요</div>
+    <div id="modal-member-list"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="confirmSave()">
+        <i class="ti ti-bookmark"></i> 저장
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ── 데이터 ── */
+  const AVOIDANCE_OPTIONS = [
+    '매운 음식', '기름진 음식', '날 것(회·육회)', '유제품',
+    '밀가루', '면류', '패스트푸드', '술집 분위기'
+  ];
+
+  const AVATARS = [
+    { bg: '#E1F5EE', color: '#085041' },
+    { bg: '#E6F1FB', color: '#0C447C' },
+    { bg: '#FAEEDA', color: '#633806' },
+    { bg: '#FBEAF0', color: '#72243E' },
+    { bg: '#EEEDFE', color: '#3C3489' },
+    { bg: '#EAF3DE', color: '#27500A' },
+    { bg: '#FAECE7', color: '#712B13' },
+    { bg: '#F1EFE8', color: '#444441' },
+  ];
+
+  const RESTAURANTS = [
+    {name:'상도곱창',category:'소곱창·구이',avoids:['기름진 음식','술집 분위기'],price:'₩12,000~18,000',time:'15:00~23:00 (일 휴무)',walk:'3번 출구 도보 1분',tags:['단백질 위주','분위기 좋음'],mapQuery:'상도곱창 숭실대입구',memo:'서울 3대 곱창 맛집, 소주로 잡냄새 제거 퍼포먼스'},
+    {name:'큰골양곱창구이',category:'양곱창·내장',avoids:['기름진 음식','날 것(회·육회)','술집 분위기'],price:'₩13,000~20,000',time:'16:00~23:00',walk:'3번 출구 도보 8분',tags:['단백질 위주'],mapQuery:'큰골양곱창구이 상도동',memo:'모둠 한판(염통·곱창·대창·막창), 단체석 넓어 회식 적합'},
+    {name:'889 상도',category:'개인화로구이',avoids:['기름진 음식','술집 분위기'],price:'₩15,000~22,000',time:'17:00~24:00 (일 휴무)',walk:'4번 출구 도보 2분',tags:['분위기 좋음','단백질 위주'],mapQuery:'889 상도 숭실대입구역',memo:'개인 화로 고기구이, 명란마요덮밥도 인기'},
+    {name:'불타는소금구이 상도동점',category:'삼겹살·소금구이',avoids:['기름진 음식'],price:'₩12,000~18,000',time:'16:00~23:00',walk:'4번 출구 도보 3분',tags:['단백질 위주'],mapQuery:'불타는소금구이 상도동',memo:'셀프바 운영, 삼겹·갈매기·소금구이 전문'},
+    {name:'깍뚝집',category:'소고기·와규',avoids:['기름진 음식'],price:'₩15,000~35,000',time:'11:30~22:00',walk:'4번 출구 도보 5분',tags:['분위기 좋음','단백질 위주'],mapQuery:'깍뚝집 숭실대입구',memo:'다이닝코드 ★5.0, 와규 깍뚝썰기 전문 가성비 소고기'},
+    {name:'스톤504 스테이크하우스',category:'스테이크·양식',avoids:['유제품'],price:'₩13,000~25,000',time:'11:00~22:30',walk:'4번 출구 도보 5분',tags:['분위기 좋음','단백질 위주'],mapQuery:'스톤504 스테이크하우스 상도동',memo:'다이닝코드 ★4.5, 만원대 스테이크·파스타·피자, 8년 장수 맛집'},
+    {name:'샤로스톤',category:'스테이크',avoids:['유제품'],price:'₩15,000~22,000',time:'11:00~22:00 (브레이크 14:30~17:00, 토 17:00~, 일 휴무)',walk:'4번 출구 도보 2분',tags:['분위기 좋음','단백질 위주'],mapQuery:'샤로스톤 숭실대입구역',memo:'1인 1스테이크 직접 굽기, 데이트 맛집'},
+    {name:'움프 와인바',category:'와인바',avoids:['술집 분위기'],price:'₩15,000~35,000',time:'18:00~01:00',walk:'4번 출구 도보 4분',tags:['분위기 좋음'],mapQuery:'움프 와인바 숭실대 상도',memo:'다이닝코드 ★5.0, 숭실대 데이트 와인바 1위'},
+    {name:'더진국수육국밥',category:'국밥·한식',avoids:[],price:'₩9,000~11,000',time:'24시간',walk:'4번 출구 도보 3분',tags:['가성비','빠른 식사','단백질 위주','혼밥 가능'],mapQuery:'더진국수육국밥 숭실대',memo:'24시간 운영, 수육국밥·얼큰국밥·직화냉면'},
+    {name:'기절초풍왕순대',category:'순대·국밥',avoids:['매운 음식'],price:'₩8,000~13,000',time:'10:00~22:00',walk:'3번 출구 도보 6분',tags:['가성비','단백질 위주'],mapQuery:'기절초풍왕순대 숭실대',memo:'다이닝코드 ★4.4, 점심 맛집 1위, 순대국밥 전문'},
+    {name:'황새골손칼국수',category:'칼국수·닭한마리',avoids:['면류'],price:'₩9,000~15,000',time:'11:00~21:00',walk:'3번 출구 도보 5분',tags:['가성비','빠른 식사'],mapQuery:'황새골손칼국수 상도동',memo:'다이닝코드 ★4.4, 손만두·닭한마리·칼국수'},
+    {name:'긴자료코 숭실대입구역점',category:'돈까스·일식',avoids:['기름진 음식'],price:'₩9,000~14,000',time:'11:00~21:00',walk:'4번 출구 도보 3분',tags:['가성비','혼밥 가능','빠른 식사'],mapQuery:'긴자료코 숭실대입구역점',memo:'데미그라스 돈까스·가츠동, 1.5인분 무료 변경, 키오스크 주문'},
+    {name:'오레노카츠 상도역점',category:'돈까스·일식',avoids:['기름진 음식'],price:'₩11,000~16,000',time:'11:30~22:00 (브레이크 15:30~17:00)',walk:'4번 출구 도보 3분',tags:['가성비','혼밥 가능'],mapQuery:'오레노카츠 상도역',memo:'체다크림치즈카츠·마제소바 인기, 1인석 완비'},
+    {name:'더코네',category:'돈까스·경양식',avoids:['기름진 음식'],price:'₩9,000~15,000',time:'11:00~21:00',walk:'4번 출구 도보 4분',tags:['가성비','혼밥 가능'],mapQuery:'더코네 상도동 돈까스',memo:'다이닝코드 ★4.5, 가성비 돈까스 맛집'},
+    {name:'쑝쑝돈까스',category:'돈까스',avoids:['기름진 음식'],price:'₩8,000~13,000',time:'11:00~21:00',walk:'4번 출구 도보 5분',tags:['가성비','혼밥 가능'],mapQuery:'쑝쑝돈까스 숭실대',memo:'다이닝코드 ★5.0, 학생 취향저격 돈까스'},
+    {name:'마루스시',category:'초밥·일식',avoids:['날 것(회·육회)'],price:'₩12,000~22,000',time:'12:00~22:00 (브레이크 14:00~17:00, 일 휴무)',walk:'3번 출구 도보 5분',tags:['분위기 좋음','혼밥 가능'],mapQuery:'마루스시 숭실대입구',memo:'10년 단골 맛집, 숙성 사시미·초밥 전문, 바테이블 중심'},
+    {name:'초밥이야기 숭실대본점',category:'초밥·일식',avoids:['날 것(회·육회)'],price:'₩10,000~20,000',time:'11:00~21:00',walk:'3번 출구 도보 5분',tags:['혼밥 가능'],mapQuery:'초밥이야기 숭실대본점',memo:'다양한 초밥 세트 메뉴, 점심 특선 운영'},
+    {name:'청년다방 숭실대점',category:'즉석떡볶이·분식',avoids:['매운 음식'],price:'₩8,000~13,000',time:'15:30~23:30',walk:'4번 출구 도보 4분',tags:['가성비'],mapQuery:'청년다방 숭실대',memo:'즉석떡볶이·버터갈릭감자튀김 전문 프랜차이즈'},
+    {name:'롯데리아 성대시장점',category:'버거·패스트푸드',avoids:['패스트푸드','기름진 음식'],price:'₩5,000~12,000',time:'09:00~24:00',walk:'3번 출구 도보 3분',tags:['빠른 식사','가성비'],mapQuery:'롯데리아 성대시장 상도동',memo:'버거·세트 메뉴, 패스트푸드'},
+];
+
+  /* ── 상태 ── */
+  let members = [];
+  let savedFriends = [];
+  let extraConditions = [];
+
+  try {
+    const s = localStorage.getItem('ssu_saved_friends');
+    if (s) savedFriends = JSON.parse(s);
+  } catch (e) {}
+
+  /* ── 유틸 ── */
+  function getAvatar(i) { return AVATARS[i % AVATARS.length]; }
+  function getInitial(name) { return name ? name.charAt(0) : '?'; }
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  /* ── 멤버 렌더 ── */
+  function renderMembers() {
+    const list = document.getElementById('members-list');
+    if (members.length === 0) {
+      list.innerHTML = '<div class="empty-state"><i class="ti ti-users"></i>멤버를 추가해 주세요</div>';
+      return;
+    }
+    list.innerHTML = members.map((m, i) => {
+      const av = getAvatar(i);
+      const safeName = escHtml(m.name);
+      const tagsHtml = AVOIDANCE_OPTIONS.map(opt => {
+        const sel = m.avoids.includes(opt);
+        return `<span class="taste-tag${sel ? ' selected' : ''}"
+          onclick="toggleAvoid(${i},'${opt}')">${opt}</span>`;
+      }).join('');
+      return `<div class="member-row">
+        <div class="member-avatar" style="background:${av.bg};color:${av.color}">${getInitial(m.name)}</div>
+        <div class="member-name">${safeName}</div>
+        <div class="tag-row">${tagsHtml}</div>
+        <button class="btn btn-sm" onclick="removeMember(${i})" title="삭제">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleAvoid(idx, opt) {
+    const m = members[idx];
+    if (m.avoids.includes(opt)) {
+      m.avoids = m.avoids.filter(a => a !== opt);
+    } else {
+      m.avoids.push(opt);
+    }
+    renderMembers();
+  }
+
+  function addMember() {
+    const inp = document.getElementById('new-member-input');
+    const name = inp.value.trim();
+    if (!name) { showToast('이름을 입력해 주세요'); return; }
+    if (members.length >= 8) { showToast('최대 8명까지 추가할 수 있어요'); return; }
+    members.push({ name, avoids: [] });
+    inp.value = '';
+    renderMembers();
+  }
+
+  function removeMember(i) {
+    members.splice(i, 1);
+    renderMembers();
+  }
+
+  document.getElementById('new-member-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addMember();
+  });
+
+  /* ── 저장된 친구 ── */
+  function renderSavedFriends() {
+    const el = document.getElementById('saved-friends-list');
+    const query = (document.getElementById('friend-search-input')?.value || '').trim().toLowerCase();
+
+    if (savedFriends.length === 0) {
+      el.innerHTML = '<p style="font-size:13px;color:var(--text3);padding:8px 0;">아직 저장된 친구가 없어요. 추천 후 저장해 보세요!</p>';
+      return;
+    }
+
+    const filtered = savedFriends
+      .map((f, i) => ({ ...f, origIdx: i }))
+      .filter(f => f.name.toLowerCase().includes(query));
+
+    if (filtered.length === 0) {
+      el.innerHTML = `<p style="font-size:13px;color:var(--text3);padding:8px 0;"><i class="ti ti-search-off" style="margin-right:4px;"></i>"${query}"와 일치하는 친구가 없어요</p>`;
+      return;
+    }
+
+    el.innerHTML = filtered.map((f) => {
+      const i = f.origIdx;
+      const av = getAvatar(i);
+
+      const highlight = (name) => {
+        if (!query) return name;
+        const idx = name.toLowerCase().indexOf(query);
+        if (idx === -1) return name;
+        return name.slice(0, idx)
+          + `<mark style="background:var(--green-light);color:var(--green-dark);border-radius:2px;padding:0 1px;">${name.slice(idx, idx + query.length)}</mark>`
+          + name.slice(idx + query.length);
+      };
+
+      const avoidHtml = f.avoids.length
+        ? f.avoids.map(a => `<span class="saved-avoid">${a}</span>`).join('')
+        : '<span style="font-size:12px;color:var(--text3)">제한 없음</span>';
+
+      return `<div class="saved-friend-row">
+        <div class="member-avatar" style="background:${av.bg};color:${av.color};width:30px;height:30px;font-size:12px;">${getInitial(f.name)}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);min-width:44px;">${highlight(f.name)}</div>
+        <div class="saved-avoids">${avoidHtml}</div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn btn-sm" onclick="loadFriend(${i})">
+            <i class="ti ti-download"></i> 불러오기
+          </button>
+          <button class="btn btn-sm" onclick="deleteFriend(${i})" title="삭제"
+            style="border-color:var(--red-mid);color:var(--red);">
+            <i class="ti ti-trash"></i>
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function deleteFriend(origIdx) {
+    const name = savedFriends[origIdx].name;
+    savedFriends.splice(origIdx, 1);
+    try { localStorage.setItem('ssu_saved_friends', JSON.stringify(savedFriends)); } catch (e) {}
+    renderSavedFriends();
+    showToast(`${name} 삭제됐어요`);
+  }
+
+  function loadFriend(origIdx) {
+    const f = savedFriends[origIdx];
+    if (members.find(m => m.name === f.name)) {
+      showToast(`${f.name}은(는) 이미 추가되어 있어요`);
+      return;
+    }
+    members.push({ name: f.name, avoids: [...f.avoids] });
+    renderMembers();
+    showToast(`${f.name} 추가됐어요!`);
+  }
+
+  /* ── 분석 ── */
+  function getGroupAvoids() {
+    const all = {};
+    members.forEach(m => m.avoids.forEach(a => {
+      all[a] = (all[a] || 0) + 1;
+    }));
+    return all;
+  }
+
+  function renderAnalysis() {
+    const avoids = getGroupAvoids();
+    const grid = document.getElementById('conditions-grid');
+    const relevant = AVOIDANCE_OPTIONS.filter(o => avoids[o]);
+
+    if (relevant.length === 0) {
+      grid.innerHTML = '<div style="font-size:14px;color:var(--text2);grid-column:1/-1;padding:0.5rem 0;"><i class="ti ti-circle-check" style="color:var(--green);margin-right:6px;"></i>제한 없음 — 모두 어떤 음식이든 OK!</div>';
+    } else {
+      grid.innerHTML = relevant.map(o => `
+        <div class="cond-card">
+          <div class="cond-label">제외 조건</div>
+          <div class="cond-value red">${o}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:3px;">${avoids[o]}명 해당</div>
+        </div>`).join('');
+    }
+
+    const eligible = RESTAURANTS.filter(r => !r.avoids.some(a => avoids[a]));
+    const sb = document.getElementById('summary-box');
+    sb.innerHTML = `
+      <div class="summary-row">
+        <span class="summary-label">참여 멤버</span>
+        <span class="summary-val">${members.map(m => m.name).join(', ')}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">제외 조건</span>
+        <span class="summary-val red">${relevant.length ? relevant.join(', ') : '없음'}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">추천 가능 식당</span>
+        <span class="summary-val green">${eligible.length}곳</span>
+      </div>`;
+  }
+
+  function toggleExtra(el, val) {
+    el.classList.toggle('selected');
+    if (el.classList.contains('selected')) {
+      extraConditions.push(val);
+    } else {
+      extraConditions = extraConditions.filter(v => v !== val);
+    }
+  }
+
+  /* ── 식당 추천 ── */
+  function renderRestaurants() {
+    const avoids = getGroupAvoids();
+    const avoidList = Object.keys(avoids);
+    document.getElementById('rec-hint').textContent = avoidList.length
+      ? `제외 조건: ${avoidList.join(', ')}`
+      : '제한 조건 없음 — 모든 식당이 가능해요';
+
+    let results = RESTAURANTS.map(r => {
+      const blocked = r.avoids.filter(a => avoids[a]);
+      if (blocked.length > 0) return null;
+      let score = 100;
+      if (extraConditions.length > 0) {
+        const matched = extraConditions.filter(ec => r.tags.includes(ec)).length;
+        score = Math.round(70 + (matched / extraConditions.length) * 30);
+      }
+      return { ...r, score };
+    }).filter(Boolean);
+
+    results.sort((a, b) => b.score - a.score);
+
+    const el = document.getElementById('restaurant-list');
+    if (results.length === 0) {
+      el.innerHTML = `<div class="empty-state">
+        <i class="ti ti-mood-sad"></i>
+        조건에 맞는 식당이 없어요.<br>멤버를 줄이거나 조건을 완화해 보세요.
+      </div>`;
+      return;
+    }
+
+    el.innerHTML = results.map((r, i) => {
+      const isTop = i === 0;
+      const kakaoUrl = `https://map.kakao.com/link/search/${encodeURIComponent(r.mapQuery)}`;
+      const naverUrl = `https://map.naver.com/v5/search/${encodeURIComponent(r.mapQuery)}`;
+      return `<div class="restaurant-card${isTop ? ' top' : ''}">
+        <div class="rest-header">
+          <div style="min-width:0;">
+            <div class="rest-name">${r.name}</div>
+            <div class="rest-category">${r.category}</div>
+          </div>
+          ${isTop ? '<span class="rest-badge">★ 최적</span>' : `<span style="font-size:11px;color:var(--text2);flex-shrink:0;">${r.price.split('~')[0]}</span>`}
+        </div>
+        <div class="rest-meta">
+          <span><i class="ti ti-clock"></i> ${r.time.split(' (')[0]}</span>
+          <span><i class="ti ti-map-pin"></i> ${r.walk}</span>
+        </div>
+        ${r.memo ? `<div style="font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.5;">${r.memo}</div>` : ''}
+        <div class="rest-match" style="margin-bottom:10px;">
+          <div class="match-bar-bg"><div class="match-bar" style="width:${r.score}%"></div></div>
+          <div class="match-pct">${r.score}%</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <a href="${kakaoUrl}" target="_blank" rel="noopener"
+            style="flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
+                   padding:6px 4px;border-radius:var(--r-md);font-size:12px;font-weight:600;
+                   background:#FEE500;color:#3C1E1E;text-decoration:none;">
+            <i class="ti ti-map-2"></i> 카카오
+          </a>
+          <a href="${naverUrl}" target="_blank" rel="noopener"
+            style="flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
+                   padding:6px 4px;border-radius:var(--r-md);font-size:12px;font-weight:600;
+                   background:#03C75A;color:#fff;text-decoration:none;">
+            <i class="ti ti-map-2"></i> 네이버
+          </a>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ── 친구 저장 모달 ── */
+  function saveGroup() {
+    if (members.length === 0) return;
+    const list = document.getElementById('modal-member-list');
+    list.innerHTML = members.map((m, i) => {
+      const av = getAvatar(i);
+      const alreadySaved = !!savedFriends.find(f => f.name === m.name);
+      const avoidText = m.avoids.length ? escHtml(m.avoids.join(', ')) : '제한 없음';
+      const safeName = escHtml(m.name);
+      return `<div class="modal-member-row${alreadySaved ? ' already' : ''}" id="mrow-${i}"
+          onclick="${alreadySaved ? '' : `toggleModalMember(${i})`}">
+        <div class="modal-check" id="mcheck-${i}">${alreadySaved ? '<i class="ti ti-check"></i>' : ''}</div>
+        <div class="member-avatar" style="background:${av.bg};color:${av.color};width:30px;height:30px;font-size:13px;flex-shrink:0;">${getInitial(m.name)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="modal-member-name">${safeName}</div>
+          <div class="modal-member-avoids">${avoidText}</div>
+        </div>
+        ${alreadySaved ? '<span class="modal-member-already">이미 저장됨</span>' : ''}
+      </div>`;
+    }).join('');
+    document.getElementById('save-modal').classList.add('open');
+  }
+
+  function toggleModalMember(i) {
+    const row = document.getElementById('mrow-' + i);
+    const check = document.getElementById('mcheck-' + i);
+    const sel = row.classList.toggle('selected');
+    check.innerHTML = sel ? '<i class="ti ti-check"></i>' : '';
+  }
+
+  function closeModal() {
+    document.getElementById('save-modal').classList.remove('open');
+  }
+
+  function handleModalBackdrop(e) {
+    if (e.target === document.getElementById('save-modal')) closeModal();
+  }
+
+  function confirmSave() {
+    const selected = members.filter((_, i) => {
+      const row = document.getElementById('mrow-' + i);
+      return row && row.classList.contains('selected');
+    });
+    if (selected.length === 0) { showToast('저장할 멤버를 선택해 주세요'); return; }
+    let count = 0;
+    selected.forEach(m => {
+      if (!savedFriends.find(f => f.name === m.name)) {
+        savedFriends.push({ name: m.name, avoids: [...m.avoids] });
+        count++;
+      }
+    });
+    try { localStorage.setItem('ssu_saved_friends', JSON.stringify(savedFriends)); } catch (e) {}
+    closeModal();
+    renderSavedFriends();
+    showToast(count > 0 ? `${count}명의 취향이 저장됐어요!` : '이미 모두 저장되어 있어요');
+  }
+
+  /* ── 홈 이동 ── */
+  function goHome() {
+    document.getElementById('screen0').classList.add('active');
+    document.getElementById('step-and-screens').style.display = 'none';
+    [1,2,3].forEach(i => document.getElementById('screen'+i).classList.remove('active'));
+    members = [];
+    extraConditions = [];
+    document.querySelectorAll('.extra-tag').forEach(el => el.classList.remove('selected'));
+    renderMembers();
+    renderSavedFriends();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function startApp() {
+    document.getElementById('screen0').classList.remove('active');
+    document.getElementById('step-and-screens').style.display = 'block';
+    goStep(1);
+  }
+
+  /* ── 스텝 이동 ── */
+  function goStep(n) {
+    if (n === 2 && members.length === 0) {
+      showToast('멤버를 한 명 이상 추가해 주세요');
+      return;
+    }
+    [1, 2, 3].forEach(i => {
+      document.getElementById('screen' + i).classList.toggle('active', i === n);
+      const s = document.getElementById('s' + i);
+      s.classList.remove('active', 'done');
+      if (i === n) s.classList.add('active');
+      else if (i < n) s.classList.add('done');
+    });
+    if (n === 2) renderAnalysis();
+    if (n === 3) renderRestaurants();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── 초기화 ── */
+  renderMembers();
+  renderSavedFriends();
+</script>
+</body>
+</html>
